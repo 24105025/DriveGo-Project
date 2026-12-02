@@ -1,8 +1,7 @@
 # DriveGo
 
-🌐 **Live Website:** [https://drivego.hub.vercel.app](https://drivego.hub.vercel.app)
+🌐 **Live Website:** https://drivego-app-iota.vercel.app/
 
----
 
 ## Overview
 
