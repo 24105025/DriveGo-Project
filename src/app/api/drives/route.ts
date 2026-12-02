@@ -49,7 +49,11 @@ export async function GET(request: NextRequest) {
   }
 
   const orderColumn = { createdAt: "d.createdAt", endsAt: "d.endsAt", progress: "d.progress" }[sortBy];
-  values.push(pageSize, (page - 1) * pageSize);
+  const offset = (page - 1) * pageSize;
+  if (!Number.isSafeInteger(page) || !Number.isSafeInteger(offset)) {
+    return NextResponse.json({ error: "Page number is too large" }, { status: 400 });
+  }
+
   const drives = await query<RowDataPacket[]>(
     `SELECT d.id, d.title, d.summary, d.imageUrl, d.category, d.status, d.location,
             d.endsAt, d.progress, d.donorsCount, d.trueVotesCount, d.falseVotesCount,
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
      LEFT JOIN organizations o ON o.id = d.orgId
      WHERE ${clauses.join(" AND ")}
      ORDER BY ${orderColumn} ${sortOrder === "asc" ? "ASC" : "DESC"}
-     LIMIT ? OFFSET ?`,
+     LIMIT ${pageSize} OFFSET ${offset}`,
     values
   );
   const parsedDrives = drives.map((drive) => ({

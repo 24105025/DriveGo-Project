@@ -95,6 +95,10 @@ export async function listDrives(
   values: unknown[] = [],
   limit = 50
 ) {
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new RangeError("Drive query limit must be a positive safe integer");
+  }
+
   const rows = await query<DriveRow[]>(
     `SELECT d.*,
             JSON_OBJECT('id', p.id, 'displayName', p.displayName, 'email', p.email, 'avatarUrl', p.avatarUrl) AS creator,
@@ -104,8 +108,8 @@ export async function listDrives(
      LEFT JOIN organizations o ON o.id = d.orgId
      WHERE ${whereSql}
      ORDER BY d.createdAt DESC
-     LIMIT ?`,
-    [...values, limit]
+     LIMIT ${limit}`,
+    values
   );
   return rows.map(mapDrive);
 }
