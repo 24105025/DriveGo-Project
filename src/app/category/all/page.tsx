@@ -29,7 +29,7 @@ export default async function AllDrivesPage() {
           </div>
         </div>
       </section>
-      <DriveListing initialDrives={drives as any} />
+      <DriveListing initialDrives={drives} />
     </PageShell>
   );
 }

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, LogOut, User as UserIcon } from "lucide-react";
-import { Button, LinkButton } from "@/components/ui/button";
+import { usePathname } from "next/navigation";
+import { Menu, X, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAuthModal } from "@/components/auth/auth-modal-context";
 import { useUser } from "@/hooks/use-user";
 import { useSubmitModal } from "@/components/drive/submit-modal-context";
@@ -24,7 +24,6 @@ const AUTH_NAV_LINKS = [
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
   const { user } = useUser();
   const { openSubmitModal } = useSubmitModal();
   const { openAuthModal } = useAuthModal();

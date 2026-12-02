@@ -5,7 +5,7 @@ import { execute, query } from "@/lib/db";
 import type { RowDataPacket } from "mysql2";
 
 // GET /api/profile - Get current user profile
-export async function GET(request: NextRequest) {
+export async function GET() {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -13,7 +13,9 @@ export async function GET(request: NextRequest) {
   }
 
   const profiles = await query<(RowDataPacket & { organization: unknown })[]>(
-    `SELECT p.*, IF(o.id IS NULL, NULL, JSON_OBJECT(
+    `SELECT p.id, p.email, p.displayName, p.avatarUrl, p.bio, p.location, p.role,
+            p.createdAt, p.updatedAt,
+            IF(o.id IS NULL, NULL, JSON_OBJECT(
        'id', o.id, 'name', o.name, 'slug', o.slug, 'description', o.description,
        'website', o.website, 'logoUrl', o.logoUrl, 'verified', o.verified, 'location', o.location
      )) AS organization
@@ -27,11 +29,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 
-  const { passwordHash, ...profileData } = profile;
-  const organization = typeof profileData.organization === "string"
-    ? JSON.parse(profileData.organization)
-    : profileData.organization;
-  return NextResponse.json({ ...profileData, organization });
+  const organization = typeof profile.organization === "string"
+    ? JSON.parse(profile.organization)
+    : profile.organization;
+  return NextResponse.json({ ...profile, organization });
 }
 
 // PATCH /api/profile - Update profile

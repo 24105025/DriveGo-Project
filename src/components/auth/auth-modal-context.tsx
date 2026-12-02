@@ -36,6 +36,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       <AuthModal
+        key={`${isAuthModalOpen}-${authMode}`}
         open={isAuthModalOpen}
         onClose={closeAuthModal}
         initialMode={authMode}

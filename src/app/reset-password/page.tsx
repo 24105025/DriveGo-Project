@@ -46,8 +46,8 @@ function ResetPasswordContent() {
       if (!response.ok) throw new Error(result.error || "Failed to update password");
       setSuccess(true);
       setLoading(false);
-    } catch (err: any) {
-      setError(err?.message || "Failed to update password.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Failed to update password.");
       setLoading(false);
     }
   };

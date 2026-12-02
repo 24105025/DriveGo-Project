@@ -1,9 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  env: {
-    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-  },
+  outputFileTracingRoot: process.cwd(),
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**' },

@@ -138,5 +138,5 @@ export function CategoryIcon({
   strokeWidth?: number;
 }) {
   const Icon = getCategoryIconComponent(category);
-  return <Icon size={size} className={className} strokeWidth={strokeWidth} />;
+  return React.createElement(Icon, { size, className, strokeWidth });
 }

@@ -51,8 +51,6 @@ export const DriveCard = memo(function DriveCard({
 }: DriveCardProps) {
   const { openDriveModal } = useDriveModal();
   const [imgError, setImgError] = useState(false);
-  const endsAtDate = endsAt ? new Date(endsAt) : null;
-  const isExpired = endsAtDate && endsAtDate < new Date();
   const isAutoRejected = falseVotesCount >= 8 || status === Status.REJECTED;
 
   const handleClick = () => {

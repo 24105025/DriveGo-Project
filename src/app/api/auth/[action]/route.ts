@@ -104,12 +104,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
     }
-    const requiredSmtp = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"];
+    const requiredSmtp = ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"];
     if (requiredSmtp.some((key) => !process.env[key])) {
       return NextResponse.json(
         { error: "Password reset email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM in .env." },
         { status: 503 }
       );
+    }
+    const smtpPort = Number(process.env.SMTP_PORT || "587");
+    if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+      return NextResponse.json({ error: "SMTP_PORT must be a valid port number." }, { status: 503 });
     }
     const accounts = await query<ResetRecipient[]>(
       "SELECT id, email, displayName FROM profiles WHERE email = ? LIMIT 1",
@@ -127,7 +131,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       const nodemailer = await import("nodemailer");
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT),
+        port: smtpPort,
         secure: process.env.SMTP_SECURE === "true",
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
       });

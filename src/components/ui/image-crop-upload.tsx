@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
+import { upload } from "@vercel/blob/client";
 import {
   Upload,
   Crop as CropIcon,
@@ -10,7 +11,6 @@ import {
   ZoomOut,
   X,
   Check,
-  Image as ImageIcon,
   Loader2,
   Trash2,
   Link as LinkIcon,
@@ -71,12 +71,11 @@ export function ImageCropUpload({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync urlInput when external value changes
-  React.useEffect(() => {
-    if (value && value !== urlInput) {
-      setUrlInput(value);
-    }
-  }, [value]);
+  const [previousValue, setPreviousValue] = useState(value);
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    if (value) setUrlInput(value);
+  }
 
   const onCropComplete = useCallback(
     (_croppedArea: Area, currentCroppedAreaPixels: Area) => {
@@ -110,8 +109,8 @@ export function ImageCropUpload({
       setRotation(0);
       setSelectedAspect(aspectRatio);
       setCropModalOpen(true);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to read image file.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Failed to read image file.");
     }
   };
 
@@ -156,24 +155,20 @@ export function ImageCropUpload({
         "image/jpeg"
       );
 
-      const formData = new FormData();
-      formData.append("file", croppedBlob, "banner.jpg");
+      const blob = await upload(
+        `drivego/banner-${crypto.randomUUID()}.jpg`,
+        croppedBlob,
+        {
+          access: "public",
+          contentType: "image/jpeg",
+          handleUploadUrl: "/api/upload",
+        }
+      );
 
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Failed to upload cropped image.");
-      }
-
-      const result = await response.json();
-      onChange(result.url);
+      onChange(blob.url);
       setCropModalOpen(false);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Error cropping or uploading image.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Error cropping or uploading image.");
     } finally {
       setIsUploading(false);
     }

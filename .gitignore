@@ -37,9 +37,6 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Prisma
-.prisma
-
 # IDE
 .idea
 .vscode
@@ -48,10 +45,3 @@ next-env.d.ts
 
 # OS
 Thumbs.db
-
-# Old files (Express)
-server.js
-drives.json
-media/first.png
-media/second.png
-media/hero.jpg

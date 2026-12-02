@@ -37,11 +37,7 @@ export default async function Home() {
       return (
         <PageShell hideHeader={true}>
           <AdminDashboard
-            initialDrives={drives as any}
-            currentUser={{
-              email: user.email,
-              role: profile.role,
-            }}
+            initialDrives={drives}
           />
         </PageShell>
       );

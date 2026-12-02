@@ -42,7 +42,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 // GET /api/admin/pending - List pending drives for moderation
-export async function GET(request: NextRequest) {
+export async function GET() {
   const user = await getCurrentUser();
 
   if (!user) {

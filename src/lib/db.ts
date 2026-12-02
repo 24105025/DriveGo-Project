@@ -12,7 +12,6 @@ export { Category, Role, Status } from "./types";
 export type { Category as CategoryType, Role as RoleType, Status as StatusType, VoteType } from "./types";
 
 declare global {
-  // eslint-disable-next-line no-var
   var mysqlPool: Pool | undefined;
 }
 
