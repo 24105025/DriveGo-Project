@@ -11,7 +11,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const { user, profile } = await requireAdmin();
+  await requireAdmin();
 
   // Load all drives with creator and organization details
   const drives = await listDrives("1 = 1", [], 500);
@@ -19,11 +19,7 @@ export default async function AdminPage() {
   return (
     <PageShell>
       <AdminDashboard
-        initialDrives={drives as any}
-        currentUser={{
-          email: user.email,
-          role: profile.role,
-        }}
+        initialDrives={drives}
       />
     </PageShell>
   );

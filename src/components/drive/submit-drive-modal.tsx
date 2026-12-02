@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES } from "@/lib/categories";
 import { useUser } from "@/hooks/use-user";
 import { Mail, Lock, User, AlertCircle, Globe, ShieldCheck } from "lucide-react";
 import { CategorySelect } from "@/components/category/category-select";
@@ -86,13 +85,17 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        const errMessage =
-          typeof data.error === "object"
-            ? Object.values(data.error?.fieldErrors || data.error || {})
-                .flat()
-                .join(", ")
-            : data.error || "Failed to submit drive";
+        const data: {
+          error?: string | { fieldErrors?: Record<string, string[]>; formErrors?: string[] };
+        } = await res.json();
+        const errMessage = typeof data.error === "string"
+          ? data.error
+          : data.error
+            ? [
+                ...Object.values(data.error.fieldErrors ?? {}).flat(),
+                ...(data.error.formErrors ?? []),
+              ].join(", ") || "Failed to submit drive"
+            : "Failed to submit drive";
         setDriveError(errMessage || "An error occurred while submitting.");
         setDriveLoading(false);
         return;
@@ -104,8 +107,8 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
       onClose();
       router.refresh();
       openDriveModal(drive);
-    } catch (err: any) {
-      setDriveError(err?.message || "Failed to submit drive");
+    } catch (error) {
+      setDriveError(error instanceof Error ? error.message : "Failed to submit drive");
       setDriveLoading(false);
     }
   };
@@ -127,8 +130,8 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
       setAuthLoading(false);
       setAuthError(null);
       router.refresh();
-    } catch (err: any) {
-      setAuthError(err?.message || "Failed to sign in");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Failed to sign in");
       setAuthLoading(false);
     }
   };
@@ -154,8 +157,8 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
       setAuthLoading(false);
       setAuthError(null);
       router.refresh();
-    } catch (err: any) {
-      setAuthError(err?.message || "Failed to create account");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Failed to create account");
       setAuthLoading(false);
     }
   };

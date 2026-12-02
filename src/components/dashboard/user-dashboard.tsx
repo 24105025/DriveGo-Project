@@ -2,10 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   PlusCircle,
-  Bookmark,
   HeartHandshake,
   Compass,
   ChevronDown,
@@ -67,7 +65,6 @@ export function UserDashboard({
   userDrives = [],
   savedDrives = [],
 }: UserDashboardProps) {
-  const router = useRouter();
   const { openSubmitModal } = useSubmitModal();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -80,7 +77,6 @@ export function UserDashboard({
     "User";
 
   const activeDrivesCount = userDrives.filter((d) => d.status === "ACTIVE").length;
-  const totalDonorsRallied = userDrives.reduce((acc, d) => acc + (d.donorsCount || 0), 0);
   const sortedCategories = [...CATEGORIES].sort((a, b) => a.order - b.order);
 
   // Close dropdown when clicking outside

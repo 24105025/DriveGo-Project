@@ -1,5 +1,3 @@
-import config from "tailwindcss";
-
 /** @type {import('tailwindcss').Config} */
 const tailwindConfig = {
   content: [

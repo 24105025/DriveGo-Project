@@ -1,4 +1,3 @@
-import { Category } from "@/lib/types";
 import { CategoryCard } from "./category-card";
 import { CATEGORIES } from "@/lib/categories";
 

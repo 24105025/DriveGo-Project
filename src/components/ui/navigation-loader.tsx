@@ -6,12 +6,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 export function NavigationLoader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isNavigating, setIsNavigating] = useState(false);
-
-  // Turn off loading once pathname or searchParams change
-  useEffect(() => {
-    setIsNavigating(false);
-  }, [pathname, searchParams]);
+  const [navigationFrom, setNavigationFrom] = useState<string | null>(null);
+  const currentRoute = `${pathname}?${searchParams.toString()}`;
 
   // Intercept internal link clicks across all pages
   useEffect(() => {
@@ -48,7 +44,7 @@ export function NavigationLoader() {
 
       const currentPath = window.location.pathname + window.location.search;
       if (href !== currentPath) {
-        setIsNavigating(true);
+        setNavigationFrom(currentPath);
       }
     }
 
@@ -56,7 +52,7 @@ export function NavigationLoader() {
     return () => document.removeEventListener("click", handleClick, { capture: true });
   }, []);
 
-  if (!isNavigating) return null;
+  if (navigationFrom !== currentRoute) return null;
 
   return (
     <div

@@ -78,7 +78,7 @@ export function CommunityVeracity({
           setIsAutoRejected(true);
         }
       }
-    } catch (err) {
+    } catch {
       // Revert optimistic on error
       setUserVote(prevVote);
       setTrueVotes(prevTrue);
