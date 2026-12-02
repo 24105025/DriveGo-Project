@@ -13,6 +13,38 @@ type AuthModalProps = {
   initialMode?: "login" | "signup" | "forgot";
 };
 
+async function parseAuthResponse(response: Response) {
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    if (!response.ok && response.status >= 500) {
+      throw new Error(
+        "The server could not complete the request. Check that the database is available and configured."
+      );
+    }
+    throw new Error(`The server returned an invalid response (HTTP ${response.status}).`);
+  }
+
+  if (!result || typeof result !== "object") {
+    throw new Error(`The server returned an invalid response (HTTP ${response.status}).`);
+  }
+
+  const apiError = "error" in result ? result.error : undefined;
+  if (!response.ok) {
+    if (typeof apiError === "string") {
+      throw new Error(apiError);
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        "The server could not complete the request. Check that the database is available and configured."
+      );
+    }
+    throw new Error(`Request failed (HTTP ${response.status}).`);
+  }
+
+}
+
 export function AuthModal({
   open,
   onClose,
@@ -56,8 +88,7 @@ export function AuthModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to sign in");
+      await parseAuthResponse(response);
       window.dispatchEvent(new Event("drivego-auth-change"));
       setIsRedirecting(true);
       window.location.replace("/");
@@ -78,8 +109,7 @@ export function AuthModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, displayName }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to sign up");
+      await parseAuthResponse(response);
       window.dispatchEvent(new Event("drivego-auth-change"));
       setIsRedirecting(true);
       window.location.replace("/");
@@ -100,8 +130,7 @@ export function AuthModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to send reset link");
+      await parseAuthResponse(response);
       setResetEmailSent(true);
       setLoading(false);
     } catch (error) {
