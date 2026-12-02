@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
@@ -28,13 +28,6 @@ export function AuthModal({
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-
-  useEffect(() => {
-    setMode(initialMode);
-    setError(null);
-    setIsRedirecting(false);
-    setResetEmailSent(false);
-  }, [initialMode, open]);
 
   const switchMode = (newMode: "login" | "signup" | "forgot") => {
     setMode(newMode);
@@ -68,8 +61,8 @@ export function AuthModal({
       window.dispatchEvent(new Event("drivego-auth-change"));
       setIsRedirecting(true);
       window.location.replace("/");
-    } catch (err: any) {
-      setError(err?.message || "Failed to sign in");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Failed to sign in");
       setLoading(false);
     }
   };
@@ -90,8 +83,8 @@ export function AuthModal({
       window.dispatchEvent(new Event("drivego-auth-change"));
       setIsRedirecting(true);
       window.location.replace("/");
-    } catch (err: any) {
-      setError(err?.message || "Failed to sign up");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Failed to sign up");
       setLoading(false);
     }
   };
@@ -111,8 +104,8 @@ export function AuthModal({
       if (!response.ok) throw new Error(result.error || "Failed to send reset link");
       setResetEmailSent(true);
       setLoading(false);
-    } catch (err: any) {
-      setError(err?.message || "Failed to send reset link");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Failed to send reset link");
       setLoading(false);
     }
   };

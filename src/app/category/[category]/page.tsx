@@ -5,7 +5,6 @@ import { CategoryIcon, CATEGORY_THEMES } from "@/components/category/category-ic
 import { Category } from "@/lib/types";
 import { listDrives } from "@/lib/queries";
 import { getCategoryLabel, formatCategorySlug } from "@/lib/categories";
-import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +53,7 @@ export default async function CategoryPage({ params }: Props) {
           </div>
         </div>
       </section>
-      <DriveListing initialDrives={drives as any} category={cat} />
+      <DriveListing initialDrives={drives} category={cat} />
     </PageShell>
   );
 }

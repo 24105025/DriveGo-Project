@@ -59,6 +59,7 @@ export function DriveModalProvider({ children }: { children: React.ReactNode }) 
     >
       {children}
       <DriveModal
+        key={`${selectedDrive?.id ?? ""}:${selectedDrive?.imageUrl ?? ""}:${selectedDrive?.isSaved ?? ""}`}
         open={isOpen}
         onClose={closeDriveModal}
         drive={selectedDrive}

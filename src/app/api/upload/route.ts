@@ -1,96 +1,47 @@
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextRequest, NextResponse } from "next/server";
-import path from "path";
-import fs from "fs/promises";
-import crypto from "crypto";
+import { getCurrentUser } from "@/lib/auth";
 
-// Allowed mime types
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-]);
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ALLOWED_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_PATHNAME = /^drivego\/banner-[a-f0-9-]{36}\.jpg$/i;
 
 export async function POST(request: NextRequest) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json(
+      { error: "Image storage is not configured. Set BLOB_READ_WRITE_TOKEN." },
+      { status: 503 }
+    );
+  }
+
   try {
-    const formData = await request.formData();
-    const file = formData.get("file");
+    const body: HandleUploadBody = await request.json();
+    const response = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async (pathname) => {
+        const user = await getCurrentUser();
+        if (!user) {
+          throw new Error("You must be signed in to upload images.");
+        }
+        if (!ALLOWED_PATHNAME.test(pathname)) {
+          throw new Error("Invalid image upload path.");
+        }
 
-    if (!file || !(file instanceof Blob)) {
-      return NextResponse.json(
-        { error: "No image file provided." },
-        { status: 400 }
-      );
-    }
+        return {
+          allowedContentTypes: ALLOWED_CONTENT_TYPES,
+          maximumSizeInBytes: MAX_FILE_SIZE,
+          addRandomSuffix: true,
+        };
+      },
+      onUploadCompleted: async () => {},
+    });
 
-    // Validate size
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: "Image file size exceeds the 10MB limit." },
-        { status: 400 }
-      );
-    }
-
-    // Validate mime type
-    const mimeType = file.type.toLowerCase();
-    if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-      return NextResponse.json(
-        { error: "Unsupported image format. Please upload a PNG, JPG/JPEG, or WebP image." },
-        { status: 400 }
-      );
-    }
-
-    // Determine extension
-    let extension = "jpg";
-    if (mimeType === "image/png") {
-      extension = "png";
-    } else if (mimeType === "image/webp") {
-      extension = "webp";
-    } else if (mimeType === "image/jpeg" || mimeType === "image/jpg") {
-      extension = "jpg";
-    }
-
-    // Read bytes
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const uniqueId = crypto.randomUUID().slice(0, 8);
-    const fileName = `drive-${Date.now()}-${uniqueId}.${extension}`;
-
-    try {
-      const uploadsDir = path.join(process.cwd(), "public", "uploads");
-      await fs.mkdir(uploadsDir, { recursive: true });
-
-      const filePath = path.join(uploadsDir, fileName);
-      await fs.writeFile(filePath, buffer);
-
-      const publicUrl = `/uploads/${fileName}`;
-
-      return NextResponse.json({
-        success: true,
-        url: publicUrl,
-        fileName,
-        size: file.size,
-      });
-    } catch (fsError: any) {
-      console.error("Local filesystem write error:", fsError);
-      if (fsError?.code === "EROFS") {
-        return NextResponse.json(
-          {
-            error:
-              "The server cannot write uploaded images to its local filesystem. Use a server with writable persistent storage.",
-          },
-          { status: 500 }
-        );
-      }
-      throw fsError;
-    }
-  } catch (error: any) {
+    return NextResponse.json(response);
+  } catch (error) {
     console.error("Image upload failed:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to upload image." },
+      { error: error instanceof Error ? error.message : "Failed to upload image." },
       { status: 500 }
     );
   }

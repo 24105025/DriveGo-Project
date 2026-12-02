@@ -37,6 +37,8 @@ export function SubmitModalProvider({ children }: { children: React.ReactNode })
   // If user just signed in and had initiated "Submit a Drive", open the form immediately!
   useEffect(() => {
     if (user && pendingSubmitAfterAuth) {
+      // Transfer the pending action after the authenticated user state is available.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPendingSubmitAfterAuth(false);
       setIsSubmitModalOpen(true);
     }

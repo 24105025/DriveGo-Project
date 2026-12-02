@@ -4,7 +4,7 @@ import { execute, newId } from "@/lib/db";
 import { listSavedDrives } from "@/lib/queries";
 
 // GET /api/saved - List user's saved drives
-export async function GET(request: NextRequest) {
+export async function GET() {
   const user = await getCurrentUser();
 
   if (!user) {

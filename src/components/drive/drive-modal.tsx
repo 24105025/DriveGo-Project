@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   X,
   MapPin,
   ExternalLink,
   Bookmark,
   BadgeCheck,
-  Calendar,
   Share2,
   Check,
   Trash2,
@@ -67,19 +67,8 @@ export function DriveModal({ drive, open, onClose }: DriveModalProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showLinkWarning, setShowLinkWarning] = useState(false);
 
-  // Always reset states when drive changes
-  useEffect(() => {
-    setImgError(false);
-    setIsSaved(drive?.isSaved ?? false);
-    setShowDeleteConfirm(false);
-    setIsDeleting(false);
-    setShowLinkWarning(false);
-  }, [drive?.id, drive?.imageUrl, drive?.isSaved]);
-
   if (!open || !drive) return null;
 
-  const endsAtDate = drive.endsAt ? new Date(drive.endsAt) : null;
-  const isExpired = endsAtDate && endsAtDate < new Date();
   const isAutoRejected = (drive.falseVotesCount ?? 0) >= 8 || drive.status === Status.REJECTED;
   const isOwner = !!(user && drive.creatorId && drive.creatorId === user.id);
 
@@ -241,9 +230,11 @@ export function DriveModal({ drive, open, onClose }: DriveModalProps) {
           {/* Drive Photo Banner - Always visible */}
           <div className="relative h-56 sm:h-64 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 via-gray-50 to-blue-100 shadow-2xs">
             {drive.imageUrl && !imgError ? (
-              <img
+              <Image
                 src={drive.imageUrl}
                 alt={drive.title}
+                fill
+                sizes="(max-width: 640px) 100vw, 768px"
                 onError={() => setImgError(true)}
                 className="h-full w-full object-cover"
               />

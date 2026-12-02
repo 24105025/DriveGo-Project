@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { Category, Status } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Tag } from "@/components/ui/tag";
@@ -34,7 +33,6 @@ import { CategoryIcon } from "@/components/category/category-icon";
 import {
   putBackUpDriveAdmin,
   deleteDrive,
-  updateDriveStatus,
 } from "@/app/admin/actions";
 import { getDomainTrust } from "@/lib/security";
 import { ExternalLinkModal } from "@/components/ui/external-link-modal";
@@ -56,21 +54,17 @@ export type DriveItem = {
   trueVotesCount?: number;
   falseVotesCount?: number;
   adminReviewed?: boolean;
-  creator: { id: string; displayName: string | null; email: string };
-  organization: { id: string; name: string; slug: string; verified: boolean } | null;
+  creator: { id?: string; displayName?: string | null; email?: string | null };
+  organization: { id?: string; name?: string; slug?: string; verified?: boolean } | null;
 };
 
 type AdminDashboardProps = {
   initialDrives: DriveItem[];
-  currentUser: { email?: string; role?: string };
 };
 
 type FilterTab = "all" | "flagged" | "active" | "reviewed" | "rejected";
 
-export function AdminDashboard({
-  initialDrives,
-  currentUser,
-}: AdminDashboardProps) {
+export function AdminDashboard({ initialDrives }: AdminDashboardProps) {
   const router = useRouter();
   const [drives, setDrives] = useState<DriveItem[]>(initialDrives);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -130,8 +124,8 @@ export function AdminDashboard({
           const matchLoc = drive.location?.toLowerCase().includes(q) || false;
           const matchCreator =
             drive.creator.displayName?.toLowerCase().includes(q) ||
-            drive.creator.email.toLowerCase().includes(q);
-          const matchOrg = drive.organization?.name.toLowerCase().includes(q) || false;
+            (drive.creator.email ?? "").toLowerCase().includes(q);
+          const matchOrg = drive.organization?.name?.toLowerCase().includes(q) || false;
 
           if (!matchTitle && !matchDesc && !matchLoc && !matchCreator && !matchOrg) {
             return false;
@@ -569,7 +563,7 @@ export function AdminDashboard({
                             <User size={13} className="text-gray-400" />
                             <span>
                               {drive.creator.displayName || "Unknown"} (
-                              <span className="text-gray-500">{drive.creator.email}</span>)
+                              <span className="text-gray-500">{drive.creator.email || "Unknown"}</span>)
                             </span>
                           </span>
 
@@ -753,7 +747,7 @@ export function AdminDashboard({
                   <User size={13} className="text-gray-400" />
                   <span>
                     Posted by: <strong>{reviewingDrive.creator.displayName || "Unknown"}</strong> (
-                    {reviewingDrive.creator.email})
+                    {reviewingDrive.creator.email || "Unknown"})
                   </span>
                 </span>
 
@@ -907,7 +901,7 @@ export function AdminDashboard({
 
             <div className="rounded-xl bg-gray-50 p-3 text-xs text-gray-600 space-y-1">
               <div>
-                <strong>Organizer:</strong> {deletingDrive.creator.displayName || deletingDrive.creator.email}
+                <strong>Organizer:</strong> {deletingDrive.creator.displayName || deletingDrive.creator.email || "Unknown"}
               </div>
               <div>
                 <strong>Current False Reports:</strong> {deletingDrive.falseVotesCount ?? 0}
