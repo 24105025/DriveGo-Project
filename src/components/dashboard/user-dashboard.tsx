@@ -11,11 +11,17 @@ import {
   ArrowRight,
   BookmarkX,
   ShieldCheck,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DriveCard } from "@/components/drive/drive-card";
 import { CategoryCard } from "@/components/category/category-card";
 import { useSubmitModal } from "@/components/drive/submit-modal-context";
+import {
+  SubmitDriveModal,
+  type EditableDrive,
+  type EditableDriveFields,
+} from "@/components/drive/submit-drive-modal";
 import { Category, Status } from "@/lib/types";
 import { CATEGORIES } from "@/lib/categories";
 
@@ -74,6 +80,7 @@ export function UserDashboard({
   const [drives, setDrives] = useState(userDrives);
   const [updatingDriveIds, setUpdatingDriveIds] = useState<Set<string>>(new Set());
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [editingDrive, setEditingDrive] = useState<EditableDrive | null>(null);
 
   const displayName =
     profile?.displayName ||
@@ -403,34 +410,46 @@ export function UserDashboard({
                 {drives.map((drive) => (
                   <div key={drive.id}>
                     <DriveCard {...drive} />
-                    {profile?.role === "ORGANIZER" &&
-                      (drive.status === Status.ACTIVE ||
-                        drive.status === Status.FUNDED ||
-                        drive.status === Status.EXPIRED) && (
-                        <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm">
-                          <span className="font-semibold text-gray-700">Drive status</span>
-                          <select
-                            aria-label={`Status for ${drive.title}`}
-                            value={drive.status}
-                            disabled={updatingDriveIds.has(drive.id)}
-                            onChange={(event) => {
-                              const status = event.currentTarget.value;
-                              if (
-                                status === "ACTIVE" ||
-                                status === "FUNDED" ||
-                                status === "EXPIRED"
-                              ) {
-                                void handleStatusChange(drive.id, status);
-                              }
-                            }}
-                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-800 disabled:opacity-60"
-                          >
-                            <option value={Status.ACTIVE}>Active</option>
-                            <option value={Status.FUNDED}>Funded</option>
-                            <option value={Status.EXPIRED}>Expired</option>
-                          </select>
-                        </label>
-                      )}
+                    {profile?.role === "ORGANIZER" && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingDrive(drive)}
+                        >
+                          <Pencil size={14} className="mr-1.5" />
+                          Edit drive
+                        </Button>
+                        {(drive.status === Status.ACTIVE ||
+                          drive.status === Status.FUNDED ||
+                          drive.status === Status.EXPIRED) && (
+                          <label className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm">
+                            <span className="font-semibold text-gray-700">Drive status</span>
+                            <select
+                              aria-label={`Status for ${drive.title}`}
+                              value={drive.status}
+                              disabled={updatingDriveIds.has(drive.id)}
+                              onChange={(event) => {
+                                const status = event.currentTarget.value;
+                                if (
+                                  status === "ACTIVE" ||
+                                  status === "FUNDED" ||
+                                  status === "EXPIRED"
+                                ) {
+                                  void handleStatusChange(drive.id, status);
+                                }
+                              }}
+                              className="rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-800 disabled:opacity-60"
+                            >
+                              <option value={Status.ACTIVE}>Active</option>
+                              <option value={Status.FUNDED}>Funded</option>
+                              <option value={Status.EXPIRED}>Expired</option>
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -549,6 +568,19 @@ export function UserDashboard({
             )}
           </section>
         </div>
+      )}
+      {editingDrive && (
+        <SubmitDriveModal
+          open
+          drive={editingDrive}
+          onClose={() => setEditingDrive(null)}
+          onSaved={(driveId, values: EditableDriveFields) => {
+            setDrives((previous) =>
+              previous.map((drive) => (drive.id === driveId ? { ...drive, ...values } : drive))
+            );
+            setEditingDrive(null);
+          }}
+        />
       )}
     </div>
   );

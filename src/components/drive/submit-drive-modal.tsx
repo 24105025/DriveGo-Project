@@ -11,15 +11,41 @@ import { CategorySelect } from "@/components/category/category-select";
 import { ImageCropUpload } from "@/components/ui/image-crop-upload";
 import { useDriveModal } from "./drive-modal-context";
 import { validateSafeUrl, getDomainTrust, isUrlShortener } from "@/lib/security";
+import { Category } from "@/lib/types";
+
+export type EditableDrive = {
+  id: string;
+  title: string;
+  description?: string | null;
+  summary?: string | null;
+  imageUrl?: string | null;
+  mediaUrl?: string | null;
+  category: Category;
+  location?: string | null;
+  endsAt?: string | null;
+};
+
+export type EditableDriveFields = {
+  title: string;
+  description: string;
+  summary: string;
+  imageUrl: string;
+  mediaUrl: string;
+  category: Category;
+  location: string;
+  endsAt: string | null;
+};
 
 type SubmitDriveModalProps = {
   open: boolean;
   onClose: () => void;
+  drive?: EditableDrive | null;
+  onSaved?: (driveId: string, values: EditableDriveFields) => void;
 };
 
 type UnauthView = "login" | "signup";
 
-export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
+export function SubmitDriveModal({ open, onClose, drive, onSaved }: SubmitDriveModalProps) {
   const router = useRouter();
   const { user, loading: userLoading } = useUser();
   const { openDriveModal } = useDriveModal();
@@ -33,16 +59,16 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
   const [authLoading, setAuthLoading] = useState(false);
 
   // Drive form states
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    summary: "",
-    imageUrl: "",
-    mediaUrl: "",
-    category: "MONETARY",
-    location: "",
-    endsAt: "",
-  });
+  const [form, setForm] = useState(() => ({
+    title: drive?.title ?? "",
+    description: drive?.description ?? "",
+    summary: drive?.summary ?? "",
+    imageUrl: drive?.imageUrl ?? "",
+    mediaUrl: drive?.mediaUrl ?? "",
+    category: drive?.category ?? Category.MONETARY,
+    location: drive?.location ?? "",
+    endsAt: drive?.endsAt ? new Date(drive.endsAt).toISOString() : "",
+  }));
   const [driveError, setDriveError] = useState<string | null>(null);
   const [driveLoading, setDriveLoading] = useState(false);
 
@@ -75,13 +101,14 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
     setDriveLoading(true);
 
     try {
-      const res = await fetch("/api/drives", {
-        method: "POST",
+      const values = {
+        ...form,
+        endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
+      };
+      const res = await fetch(drive ? `/api/drives/${drive.id}` : "/api/drives", {
+        method: drive ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
-        }),
+        body: JSON.stringify(values),
       });
 
       if (!res.ok) {
@@ -101,12 +128,18 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
         return;
       }
 
-      const drive = await res.json();
       setDriveLoading(false);
+      if (drive) {
+        onSaved?.(drive.id, values);
+        resetAll();
+        router.refresh();
+        return;
+      }
+
+      const createdDrive = await res.json();
       resetAll();
-      onClose();
       router.refresh();
-      openDriveModal(drive);
+      openDriveModal(createdDrive);
     } catch (error) {
       setDriveError(error instanceof Error ? error.message : "Failed to submit drive");
       setDriveLoading(false);
@@ -178,7 +211,11 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
         <span className="text-primary">Create Account to Submit a Drive</span>
       );
   } else {
-    modalTitle = <span className="text-primary">Create a Donation Drive</span>;
+    modalTitle = (
+      <span className="text-primary">
+        {drive ? "Edit Your Donation Drive" : "Create a Donation Drive"}
+      </span>
+    );
   }
 
   return (
@@ -434,7 +471,10 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
                 </label>
                 <CategorySelect
                   value={form.category}
-                  onChange={(val) => setForm((prev) => ({ ...prev, category: val }))}
+                  onChange={(value) => {
+                    const category = Object.values(Category).find((item) => item === value);
+                    if (category) setForm((prev) => ({ ...prev, category }));
+                  }}
                 />
               </div>
 
@@ -543,7 +583,13 @@ export function SubmitDriveModal({ open, onClose }: SubmitDriveModalProps) {
                   Cancel
                 </Button>
                 <Button type="submit" disabled={driveLoading} className="rounded-[45px] px-6 py-2.5">
-                  {driveLoading ? "Publishing Drive..." : "Publish Drive"}
+                  {driveLoading
+                    ? drive
+                      ? "Saving Changes..."
+                      : "Publishing Drive..."
+                    : drive
+                      ? "Save Changes"
+                      : "Publish Drive"}
                 </Button>
               </div>
             </div>

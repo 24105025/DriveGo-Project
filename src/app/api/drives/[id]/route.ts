@@ -3,6 +3,7 @@ import { driveUpdateSchema, organizerDriveStatusSchema } from "@/lib/validators"
 import { getCurrentUser } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
 import { Status } from "@/lib/types";
+import { validateSafeUrl } from "@/lib/security";
 import type { RowDataPacket } from "mysql2";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -107,6 +108,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  if (parsed.data.mediaUrl) {
+    const urlValidation = validateSafeUrl(parsed.data.mediaUrl);
+    if (!urlValidation.isValid) {
+      return NextResponse.json({ error: urlValidation.error }, { status: 400 });
+    }
   }
 
   const updateData = {
