@@ -107,7 +107,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const requiredSmtp = ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"];
     if (requiredSmtp.some((key) => !process.env[key])) {
       return NextResponse.json(
-        { error: "Password reset email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM in .env." },
+        { error: "Password reset email is not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and SMTP_FROM in your deployment environment. SMTP_PORT is optional and defaults to 587." },
         { status: 503 }
       );
     }
@@ -137,12 +137,29 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       });
       const resetUrl = new URL("/reset-password", request.nextUrl.origin);
       resetUrl.searchParams.set("token", token);
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM,
-        to: account.email,
-        subject: "Reset your DriveGo password",
-        text: `Use this link within one hour to reset your password: ${resetUrl.toString()}`,
-      });
+      try {
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM,
+          to: account.email,
+          subject: "Reset your DriveGo password",
+          text: `Use this link within one hour to reset your password: ${resetUrl.toString()}`,
+        });
+      } catch (error) {
+        await execute("DELETE FROM password_resets WHERE tokenHash = ?", [tokenHash]);
+        const smtpError = error && typeof error === "object" ? error : {};
+        const smtpCode = "code" in smtpError ? smtpError.code : undefined;
+        const responseCode = "responseCode" in smtpError ? smtpError.responseCode : undefined;
+        if (smtpCode === "EAUTH" || responseCode === 535) {
+          return NextResponse.json(
+            { error: "Gmail rejected the SMTP login. Make sure SMTP_USER is the same Gmail account that created the App Password, then replace SMTP_PASSWORD with a new App Password entered without spaces." },
+            { status: 503 }
+          );
+        }
+        return NextResponse.json(
+          { error: "DriveGo could not send the reset email. Check the Gmail SMTP settings and try again." },
+          { status: 503 }
+        );
+      }
     }
     return NextResponse.json({ success: true });
   }
