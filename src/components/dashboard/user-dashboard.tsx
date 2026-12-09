@@ -41,6 +41,12 @@ type SerializedDrive = {
 };
 
 type OrganizerDriveStatus = "ACTIVE" | "FUNDED" | "EXPIRED";
+const DRIVE_STATUS_STYLES: Record<OrganizerDriveStatus, string> = {
+  ACTIVE: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  FUNDED: "border-blue-200 bg-blue-50 text-blue-800",
+  EXPIRED: "border-red-200 bg-red-50 text-red-800",
+};
+
 type DashboardDriveState = {
   source: SerializedDrive[];
   overrides: Record<string, Partial<SerializedDrive>>;
@@ -428,11 +434,13 @@ export function UserDashboard({
                   <div key={drive.id}>
                     <DriveCard {...drive} />
                     {profile?.role === "ORGANIZER" && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="mt-3 flex justify-center">
                         {(drive.status === Status.ACTIVE ||
                           drive.status === Status.FUNDED ||
                           drive.status === Status.EXPIRED) && (
-                          <label className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm">
+                          <label
+                            className={`inline-flex items-center justify-center gap-3 rounded-2xl border px-4 py-3 text-sm ${DRIVE_STATUS_STYLES[drive.status]}`}
+                          >
                             <span className="font-semibold text-gray-700">Drive status</span>
                             <select
                               aria-label={`Status for ${drive.title}`}
@@ -448,7 +456,7 @@ export function UserDashboard({
                                   void handleStatusChange(drive.id, status);
                                 }
                               }}
-                              className="rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-800 disabled:opacity-60"
+                              className={`rounded-lg border bg-white px-3 py-2 font-semibold disabled:opacity-60 ${DRIVE_STATUS_STYLES[drive.status]}`}
                             >
                               <option value={Status.ACTIVE}>Active</option>
                               <option value={Status.FUNDED}>Funded</option>
