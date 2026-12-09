@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   Loader2,
   ShieldCheck,
+  Pencil,
 } from "lucide-react";
 import { Category, Status } from "@/lib/types";
 import { getCategoryLabel } from "@/lib/categories";
@@ -27,6 +28,10 @@ import { useUser } from "@/hooks/use-user";
 import { useAuthModal } from "@/components/auth/auth-modal-context";
 import { ExternalLinkModal } from "@/components/ui/external-link-modal";
 import { getDomainTrust } from "@/lib/security";
+import {
+  SubmitDriveModal,
+  type EditableDriveFields,
+} from "./submit-drive-modal";
 
 export type DriveModalData = {
   id: string;
@@ -53,9 +58,10 @@ interface DriveModalProps {
   drive: DriveModalData | null;
   open: boolean;
   onClose: () => void;
+  onDriveUpdated: (drive: DriveModalData) => void;
 }
 
-export function DriveModal({ drive, open, onClose }: DriveModalProps) {
+export function DriveModal({ drive, open, onClose, onDriveUpdated }: DriveModalProps) {
   const router = useRouter();
   const { user } = useUser();
   const { openAuthModal } = useAuthModal();
@@ -66,6 +72,7 @@ export function DriveModal({ drive, open, onClose }: DriveModalProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showLinkWarning, setShowLinkWarning] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
 
   if (!open || !drive) return null;
 
@@ -145,6 +152,17 @@ export function DriveModal({ drive, open, onClose }: DriveModalProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {isOwner && (
+              <button
+                onClick={() => setShowEditForm(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-primary hover:bg-blue-100 transition border border-blue-200"
+                title="Edit your drive"
+                aria-label="Edit drive"
+              >
+                <Pencil size={15} />
+              </button>
+            )}
+
             {/* Owner Delete Button */}
             {isOwner && (
               <button
@@ -352,6 +370,16 @@ export function DriveModal({ drive, open, onClose }: DriveModalProps) {
         open={showLinkWarning}
         onClose={() => setShowLinkWarning(false)}
       />
+      {isOwner && (
+        <SubmitDriveModal
+          open={showEditForm}
+          drive={drive}
+          onClose={() => setShowEditForm(false)}
+          onSaved={(driveId, values: EditableDriveFields) => {
+            if (driveId === drive.id) onDriveUpdated({ ...drive, ...values });
+          }}
+        />
+      )}
     </div>
   );
 }

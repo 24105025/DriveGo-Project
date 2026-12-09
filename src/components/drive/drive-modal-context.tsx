@@ -63,6 +63,7 @@ export function DriveModalProvider({ children }: { children: React.ReactNode }) 
         open={isOpen}
         onClose={closeDriveModal}
         drive={selectedDrive}
+        onDriveUpdated={(updatedDrive) => setSelectedDrive(updatedDrive)}
       />
     </DriveModalContext.Provider>
   );

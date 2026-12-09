@@ -22,7 +22,7 @@ export type EditableDrive = {
   mediaUrl?: string | null;
   category: Category;
   location?: string | null;
-  endsAt?: string | null;
+  endsAt?: Date | string | null;
 };
 
 export type EditableDriveFields = {

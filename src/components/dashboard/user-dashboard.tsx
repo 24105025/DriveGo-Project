@@ -11,17 +11,11 @@ import {
   ArrowRight,
   BookmarkX,
   ShieldCheck,
-  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DriveCard } from "@/components/drive/drive-card";
 import { CategoryCard } from "@/components/category/category-card";
 import { useSubmitModal } from "@/components/drive/submit-modal-context";
-import {
-  SubmitDriveModal,
-  type EditableDrive,
-  type EditableDriveFields,
-} from "@/components/drive/submit-drive-modal";
 import { Category, Status } from "@/lib/types";
 import { CATEGORIES } from "@/lib/categories";
 
@@ -47,6 +41,10 @@ type SerializedDrive = {
 };
 
 type OrganizerDriveStatus = "ACTIVE" | "FUNDED" | "EXPIRED";
+type DashboardDriveState = {
+  source: SerializedDrive[];
+  overrides: Record<string, Partial<SerializedDrive>>;
+};
 
 type UserDashboardProps = {
   user: {
@@ -77,10 +75,12 @@ export function UserDashboard({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<"my-drives" | "categories" | "saved">("my-drives");
-  const [drives, setDrives] = useState(userDrives);
+  const [driveState, setDriveState] = useState<DashboardDriveState>(() => ({
+    source: userDrives,
+    overrides: {},
+  }));
   const [updatingDriveIds, setUpdatingDriveIds] = useState<Set<string>>(new Set());
   const [statusError, setStatusError] = useState<string | null>(null);
-  const [editingDrive, setEditingDrive] = useState<EditableDrive | null>(null);
 
   const displayName =
     profile?.displayName ||
@@ -88,8 +88,27 @@ export function UserDashboard({
     user.email?.split("@")[0] ||
     "User";
 
-  const activeDrivesCount = drives.filter((d) => d.status === "ACTIVE").length;
   const sortedCategories = [...CATEGORIES].sort((a, b) => a.order - b.order);
+
+  const driveOverrides = driveState.source === userDrives ? driveState.overrides : {};
+  const drives = userDrives.map((drive) => ({
+    ...drive,
+    ...driveOverrides[drive.id],
+  }));
+  const activeDrivesCount = drives.filter((d) => d.status === "ACTIVE").length;
+
+  const updateDrive = (driveId: string, updates: Partial<SerializedDrive>) => {
+    setDriveState((previous) => {
+      const overrides = previous.source === userDrives ? previous.overrides : {};
+      return {
+        source: userDrives,
+        overrides: {
+          ...overrides,
+          [driveId]: { ...overrides[driveId], ...updates },
+        },
+      };
+    });
+  };
 
   const handleStatusChange = async (driveId: string, status: OrganizerDriveStatus) => {
     setStatusError(null);
@@ -110,9 +129,7 @@ export function UserDashboard({
         throw new Error(message);
       }
 
-      setDrives((previous) =>
-        previous.map((drive) => (drive.id === driveId ? { ...drive, status } : drive))
-      );
+      updateDrive(driveId, { status });
     } catch (error) {
       setStatusError(error instanceof Error ? error.message : "Failed to update drive status");
     } finally {
@@ -412,15 +429,6 @@ export function UserDashboard({
                     <DriveCard {...drive} />
                     {profile?.role === "ORGANIZER" && (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditingDrive(drive)}
-                        >
-                          <Pencil size={14} className="mr-1.5" />
-                          Edit drive
-                        </Button>
                         {(drive.status === Status.ACTIVE ||
                           drive.status === Status.FUNDED ||
                           drive.status === Status.EXPIRED) && (
@@ -568,19 +576,6 @@ export function UserDashboard({
             )}
           </section>
         </div>
-      )}
-      {editingDrive && (
-        <SubmitDriveModal
-          open
-          drive={editingDrive}
-          onClose={() => setEditingDrive(null)}
-          onSaved={(driveId, values: EditableDriveFields) => {
-            setDrives((previous) =>
-              previous.map((drive) => (drive.id === driveId ? { ...drive, ...values } : drive))
-            );
-            setEditingDrive(null);
-          }}
-        />
       )}
     </div>
   );
