@@ -7,7 +7,7 @@ import { listDrives } from "@/lib/queries";
 export const dynamic = "force-dynamic";
 
 export default async function AllDrivesPage() {
-  const drives = await listDrives("d.status = 'ACTIVE'", [], 50);
+  const drives = await listDrives("d.status IN ('ACTIVE', 'FUNDED', 'EXPIRED')", [], 50);
 
   return (
     <PageShell hideHeader>
@@ -23,7 +23,7 @@ export default async function AllDrivesPage() {
             <div>
               <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">All Donation Drives</h1>
               <p className="mt-1 text-sm text-gray-600 sm:text-base">
-                Browse every active donation drive on DriveGo.
+                Browse donation drives by status on DriveGo.
               </p>
             </div>
           </div>

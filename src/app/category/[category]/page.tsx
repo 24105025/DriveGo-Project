@@ -22,7 +22,11 @@ export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const cat = formatCategorySlug(category);
 
-  const drives = await listDrives("d.category = ? AND d.status = 'ACTIVE'", [cat], 50);
+  const drives = await listDrives(
+    "d.category = ? AND d.status IN ('ACTIVE', 'FUNDED', 'EXPIRED')",
+    [cat],
+    50
+  );
 
   const theme = CATEGORY_THEMES[cat] || {
     bg: "bg-blue-50",
@@ -47,7 +51,7 @@ export default async function CategoryPage({ params }: Props) {
                 {getCategoryLabel(cat)}
               </h1>
               <p className="mt-1 text-sm text-gray-600 sm:text-base">
-                Browse active {getCategoryLabel(cat).toLowerCase()} drives.
+                Browse {getCategoryLabel(cat).toLowerCase()} drives by status.
               </p>
             </div>
           </div>
