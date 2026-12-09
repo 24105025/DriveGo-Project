@@ -140,13 +140,9 @@ export function DriveModal({ drive, open, onClose, onDriveUpdated }: DriveModalP
               <span>{getCategoryLabel(drive.category)}</span>
             </Badge>
 
-            {isAutoRejected ? (
+            {isAutoRejected && (
               <Tag className="border-red-200 bg-red-50 text-red-700 font-bold text-[11px]">
                 Under Review
-              </Tag>
-            ) : (
-              <Tag className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                Active
               </Tag>
             )}
           </div>
