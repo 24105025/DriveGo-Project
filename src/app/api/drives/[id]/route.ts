@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { driveUpdateSchema } from "@/lib/validators";
+import { driveUpdateSchema, organizerDriveStatusSchema } from "@/lib/validators";
 import { getCurrentUser } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { Status } from "@/lib/types";
 import type { RowDataPacket } from "mysql2";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -54,8 +55,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
 
   // Check ownership
-  const existingRows = await query<(RowDataPacket & { creatorId: string })[]>(
-    "SELECT creatorId FROM drives WHERE id = ? LIMIT 1",
+  const existingRows = await query<(RowDataPacket & { creatorId: string; status: string })[]>(
+    "SELECT creatorId, status FROM drives WHERE id = ? LIMIT 1",
     [id]
   );
   const existing = existingRows[0];
@@ -69,6 +70,39 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
 
   const body = await request.json();
+
+  if (body && typeof body === "object" && !Array.isArray(body) && "status" in body) {
+    const parsedStatus = organizerDriveStatusSchema.safeParse(body);
+    if (!parsedStatus.success) {
+      return NextResponse.json({ error: "Invalid drive status" }, { status: 400 });
+    }
+
+    if (user.role !== "ORGANIZER") {
+      return NextResponse.json({ error: "Only organizers can update drive status" }, { status: 403 });
+    }
+
+    if (![Status.ACTIVE, Status.FUNDED, Status.EXPIRED].some((status) => status === existing.status)) {
+      return NextResponse.json({ error: "This drive's status cannot be changed by its organizer" }, { status: 409 });
+    }
+
+    await execute(
+      `UPDATE drives SET status = ?, updatedAt = NOW(3)
+       WHERE id = ? AND creatorId = ? AND status IN (?, ?, ?)`,
+      [parsedStatus.data.status, id, user.id, Status.ACTIVE, Status.FUNDED, Status.EXPIRED]
+    );
+    const updated = await query<(RowDataPacket & { status: string })[]>(
+      "SELECT * FROM drives WHERE id = ? AND creatorId = ? LIMIT 1",
+      [id, user.id]
+    );
+    if (!updated[0]) {
+      return NextResponse.json({ error: "Drive not found" }, { status: 404 });
+    }
+    if (updated[0].status !== parsedStatus.data.status) {
+      return NextResponse.json({ error: "Drive status changed; refresh and try again" }, { status: 409 });
+    }
+    return NextResponse.json(updated[0]);
+  }
+
   const parsed = driveUpdateSchema.safeParse(body);
 
   if (!parsed.success) {

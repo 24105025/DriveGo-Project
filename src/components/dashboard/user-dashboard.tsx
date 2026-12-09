@@ -40,6 +40,8 @@ type SerializedDrive = {
   organization?: { name?: string | null; verified?: boolean } | null;
 };
 
+type OrganizerDriveStatus = "ACTIVE" | "FUNDED" | "EXPIRED";
+
 type UserDashboardProps = {
   user: {
     id: string;
@@ -69,6 +71,9 @@ export function UserDashboard({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<"my-drives" | "categories" | "saved">("my-drives");
+  const [drives, setDrives] = useState(userDrives);
+  const [updatingDriveIds, setUpdatingDriveIds] = useState<Set<string>>(new Set());
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const displayName =
     profile?.displayName ||
@@ -76,8 +81,41 @@ export function UserDashboard({
     user.email?.split("@")[0] ||
     "User";
 
-  const activeDrivesCount = userDrives.filter((d) => d.status === "ACTIVE").length;
+  const activeDrivesCount = drives.filter((d) => d.status === "ACTIVE").length;
   const sortedCategories = [...CATEGORIES].sort((a, b) => a.order - b.order);
+
+  const handleStatusChange = async (driveId: string, status: OrganizerDriveStatus) => {
+    setStatusError(null);
+    setUpdatingDriveIds((previous) => new Set(previous).add(driveId));
+
+    try {
+      const response = await fetch(`/api/drives/${driveId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message =
+          result && typeof result === "object" && "error" in result && typeof result.error === "string"
+            ? result.error
+            : "Failed to update drive status";
+        throw new Error(message);
+      }
+
+      setDrives((previous) =>
+        previous.map((drive) => (drive.id === driveId ? { ...drive, status } : drive))
+      );
+    } catch (error) {
+      setStatusError(error instanceof Error ? error.message : "Failed to update drive status");
+    } finally {
+      setUpdatingDriveIds((previous) => {
+        const next = new Set(previous);
+        next.delete(driveId);
+        return next;
+      });
+    }
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -362,10 +400,45 @@ export function UserDashboard({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {userDrives.map((drive) => (
-                  <DriveCard key={drive.id} {...drive} />
+                {drives.map((drive) => (
+                  <div key={drive.id}>
+                    <DriveCard {...drive} />
+                    {profile?.role === "ORGANIZER" &&
+                      (drive.status === Status.ACTIVE ||
+                        drive.status === Status.FUNDED ||
+                        drive.status === Status.EXPIRED) && (
+                        <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm">
+                          <span className="font-semibold text-gray-700">Drive status</span>
+                          <select
+                            aria-label={`Status for ${drive.title}`}
+                            value={drive.status}
+                            disabled={updatingDriveIds.has(drive.id)}
+                            onChange={(event) => {
+                              const status = event.currentTarget.value;
+                              if (
+                                status === "ACTIVE" ||
+                                status === "FUNDED" ||
+                                status === "EXPIRED"
+                              ) {
+                                void handleStatusChange(drive.id, status);
+                              }
+                            }}
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-800 disabled:opacity-60"
+                          >
+                            <option value={Status.ACTIVE}>Active</option>
+                            <option value={Status.FUNDED}>Funded</option>
+                            <option value={Status.EXPIRED}>Expired</option>
+                          </select>
+                        </label>
+                      )}
+                  </div>
                 ))}
               </div>
+            )}
+            {statusError && (
+              <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+                {statusError}
+              </p>
             )}
           </section>
         </div>

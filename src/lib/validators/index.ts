@@ -2,6 +2,7 @@ export {
   driveSchema,
   driveUpdateSchema,
   driveStatusSchema,
+  organizerDriveStatusSchema,
   driveFilterSchema,
 } from "./drive";
 export type {

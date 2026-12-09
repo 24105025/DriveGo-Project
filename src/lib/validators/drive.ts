@@ -30,6 +30,10 @@ export const driveUpdateSchema = driveSchema.partial();
 
 export const driveStatusSchema = z.nativeEnum(Status);
 
+export const organizerDriveStatusSchema = z.object({
+  status: z.enum([Status.ACTIVE, Status.FUNDED, Status.EXPIRED]),
+}).strict();
+
 export const driveFilterSchema = z.object({
   category: z.nativeEnum(Category).optional(),
   status: z.nativeEnum(Status).default(Status.ACTIVE),
